@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Find Someone Who: Bingo Challenge</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        body {
+            font-family: 'Nunito', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8fafc;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 24px 24px;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+        .modal-glass {
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(20px);
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+        }
+        .blank-space {
+            display: inline-block;
+            min-width: 80px;
+            border-bottom: 3px dashed #6366f1;
+            margin: 0 4px;
+            padding: 0 8px;
+            text-align: center;
+            color: #4f46e5;
+            font-weight: bold;
+            background-color: #eef2ff;
+            border-radius: 4px 4px 0 0;
+        }
+        .example-text {
+            color: #ec4899;
+            font-weight: bold;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes bounceIn {
+            0%, 20%, 50%, 80%, 100% {transform: translateY(0);} 
+            40% {transform: translateY(-20px);} 
+            60% {transform: translateY(-10px);} 
+        }
+        .animate-bounce-custom {
+            animation: bounceIn 2s ease infinite;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState } = React;
+
+        const BINGO_DATA = [
+            {
+                id: 1,
+                category: "Basic Info",
+                categoryColor: "bg-blue-100 text-blue-700",
+                unitFocus: "Units 1 & 2 (Nouns & Ordinal)",
+                question: "Where are they from? Birth order?",
+                sentence: <span>Find someone who is from <span className="blank-space">Place</span> and is the <span className="blank-space">Ordinal Number</span> child.</span>,
+                target: <span>Name: ____________ says, "I'm from <span className="blank-space">Place</span>. I am the <span className="blank-space">Number</span> child."</span>,
+                example: 'Jack says, "I am from Taipei. I am the 1st (first) child."',
+                teachingGuide: "Ask their hometown and birth order!",
+                grammarRule: "Use proper nouns for places (Taipei). Use ordinal numbers for birth order (1st, 2nd, 3rd)."
+            },
+            {
+                id: 2,
+                category: "Backpack Check",
+                categoryColor: "bg-green-100 text-green-700",
+                unitFocus: "Units 3 & 4 (Quantifiers)",
+                question: "What do they have or want?",
+                sentence: <span>Find someone who has some <span className="blank-space">Noun</span> but wants a <span className="blank-space">Quantifier</span> of <span className="blank-space">Uncountable Noun</span>.</span>,
+                target: <span>Name: ____________ says, "I have some <span className="blank-space">Noun</span>. I want a <span className="blank-space">Quantifier</span> of <span className="blank-space">Noun</span>."</span>,
+                example: 'Emma says, "I have some pencils. I want a bottle of water."',
+                teachingGuide: "Check what supplies they have in their bags!",
+                grammarRule: "Use 'some' for plural nouns. Use quantifiers (a bottle of, a slice of) for uncountable nouns."
+            },
+            {
+                id: 3,
+                category: "Hobbies & Likes",
+                categoryColor: "bg-yellow-100 text-yellow-700",
+                unitFocus: "Units 5 & 6 (Gerunds)",
+                question: "What do they enjoy doing?",
+                sentence: <span>Find someone who enjoys <span className="blank-space">V-ing</span> in their free time.</span>,
+                target: <span>Name: ____________ says, "I enjoy <span className="blank-space">V-ing</span>. I also love <span className="blank-space">V-ing</span>."</span>,
+                example: 'Sunny says, "I enjoy playing badminton. I also love running."',
+                teachingGuide: "Discover your classmates' favorite hobbies!",
+                grammarRule: "Verbs like enjoy, love, and like are followed by V-ing (Gerunds)."
+            },
+            {
+                id: 4,
+                category: "Childhood",
+                categoryColor: "bg-pink-100 text-pink-700",
+                unitFocus: "Units 7 & 8 (Past Be/Regular)",
+                question: "What were they like when young?",
+                sentence: <span>Find someone who was <span className="blank-space">Adjective</span> and <span className="blank-space">Past Verb (ed)</span> often.</span>,
+                target: <span>Name: ____________ says, "When I was young, I was <span className="blank-space">Adjective</span>. I <span className="blank-space">Past Verb</span>."</span>,
+                example: 'George says, "When I was young, I was energetic. I jogged every day."',
+                teachingGuide: "Find out what kind of kid they were!",
+                grammarRule: "Use 'was/were' for past states. Add '-ed' for regular past tense verbs (jogged, played)."
+            },
+            {
+                id: 5,
+                category: "About Me (FREE SPACE)",
+                categoryColor: "bg-indigo-600 text-white shadow-lg",
+                unitFocus: "Introduce Yourself",
+                question: "Write down your own profile!",
+                sentence: <span>My name is <span className="blank-space">Your Name</span>. I am ready to play!</span>,
+                target: <span>I am <span className="blank-space">Your Name</span>. I like <span className="blank-space">Your Hobby</span>.</span>,
+                example: 'My name is Sunny. I like playing badminton!',
+                teachingGuide: "This is your center square! Write down your own basic information to start the game.",
+                grammarRule: "Speak confidently and clearly when introducing yourself!"
+            },
+            {
+                id: 6,
+                category: "Yesterday's Action",
+                categoryColor: "bg-purple-100 text-purple-700",
+                unitFocus: "Units 9 & 10 (Irregular Past)",
+                question: "What did they do yesterday?",
+                sentence: <span>Find someone who <span className="blank-space">Irregular Past Verb</span> yesterday.</span>,
+                target: <span>Name: ____________ says, "Yesterday, I <span className="blank-space">Irregular Past Verb</span> and I <span className="blank-space">Irregular Past Verb</span>."</span>,
+                example: 'Clair says, "Yesterday, I read a book and I made a cake."',
+                teachingGuide: "Ask them to share their actions from yesterday!",
+                grammarRule: "Irregular verbs completely change their spelling in the past tense (read -> read, make -> made)."
+            },
+            {
+                id: 7,
+                category: "Whereabouts",
+                categoryColor: "bg-red-100 text-red-700",
+                unitFocus: "Units 11 & 12 (Past Q&A)",
+                question: "Ask them where they went!",
+                sentence: <span>Find someone who went to the <span className="blank-space">Place</span> yesterday.</span>,
+                target: <span>Name: ____________ says, "A: Where did you go? B: I went to the <span className="blank-space">Place</span>."</span>,
+                example: 'Pete says, "A: Where did you go? B: I went to the park."',
+                teachingGuide: "Practice asking past tense WH- questions!",
+                grammarRule: "Use 'did' to ask past tense questions. The main verb stays in the base form (Where did you GO?)."
+            },
+            {
+                id: 8,
+                category: "Rules & Duties",
+                categoryColor: "bg-teal-100 text-teal-700",
+                unitFocus: "Units 13 & 14 (Modals)",
+                question: "What must they do?",
+                sentence: <span>Find someone who must <span className="blank-space">Base Verb</span> at home.</span>,
+                target: <span>Name: ____________ says, "I must <span className="blank-space">Base Verb</span>, but I shouldn't <span className="blank-space">Base Verb</span>."</span>,
+                example: 'Joanne says, "I must do my homework, but I shouldn\'t stay up late."',
+                teachingGuide: "Learn about the rules they have to follow!",
+                grammarRule: "Modal verbs (must, should, have to) are always followed by a base verb (V)."
+            },
+            {
+                id: 9,
+                category: "Skills & Frequency",
+                categoryColor: "bg-orange-100 text-orange-700",
+                unitFocus: "Units 15 & 16 (Adverbs)",
+                question: "What do they do well or often?",
+                sentence: <span>Find someone who <span className="blank-space">Frequency Adverb</span> does things <span className="blank-space">Manner Adverb</span>.</span>,
+                target: <span>Name: ____________ says, "I <span className="blank-space">Frequency Adverb</span> <span className="blank-space">Verb</span> <span className="blank-space">Adverb</span>."</span>,
+                example: 'Lily says, "I usually sing beautifully."',
+                teachingGuide: "Find out what special skills they have and how often they practice them!",
+                grammarRule: "Frequency adverbs (usually) go BEFORE verbs. Manner adverbs (beautifully) go AFTER verbs."
+            }
+        ];
+
+        const App = () => {
+            const [gameState, setGameState] = useState('intro'); // intro, playing
+            const [activeCell, setActiveCell] = useState(null);
+            
+            // 這裡新增了紀錄「已完成方塊」的陣列狀態！
+            const [completedCells, setCompletedCells] = useState([]);
+            
+            const activeCellData = BINGO_DATA.find(c => c.id === activeCell);
+            
+            const handleMarkCompleted = (id) => {
+                if (!completedCells.includes(id)) {
+                    setCompletedCells([...completedCells, id]);
+                }
+                setActiveCell(null);
+            };
+
+            const resetGame = () => {
+                setGameState('intro');
+                setCompletedCells([]);
+                setActiveCell(null);
+            };
+
+            if (gameState === 'intro') {
+                return (
+                    <div className="min-h-screen flex items-center justify-center p-4">
+                        <div className="glass-panel max-w-3xl w-full p-12 rounded-3xl text-center">
+                            <div className="text-7xl mb-6 animate-bounce-custom">🔍📝</div>
+                            <h1 className="text-5xl font-black text-gray-800 mb-6 leading-tight">Find Someone Who...<br/><span className="text-indigo-600">Bingo Challenge!</span></h1>
+                            <p className="text-xl text-gray-600 mb-10 leading-relaxed max-w-2xl mx-auto">
+                                Stand up and walk around the classroom! Your mission is to talk to 8 different classmates. Ask them questions, fill in their names and answers, and let's complete this 9-square grid together as a class!
+                            </p>
+                            <button 
+                                onClick={() => setGameState('playing')}
+                                className="bg-indigo-600 hover:bg-indigo-700 text-white font-black py-4 px-12 rounded-full text-2xl shadow-xl transition transform hover:-translate-y-2 hover:shadow-2xl"
+                            >
+                                Let's Play!
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col p-4 md:p-8 max-w-6xl mx-auto relative">
+                    
+                    {/* Header & Success Banner */}
+                    <header className="mb-6 flex flex-col md:flex-row justify-between items-center bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                        <div>
+                            <h1 className="text-3xl font-extrabold text-gray-800">🔍 Find Someone Who...</h1>
+                            <p className="text-gray-500 font-medium text-lg">Class Collaboration Bingo</p>
+                        </div>
+                        <div className="mt-4 md:mt-0 flex items-center space-x-4">
+                            <div className="bg-indigo-50 px-6 py-2 rounded-xl border border-indigo-100">
+                                <span className="font-bold text-indigo-800 text-lg">Class Progress: {completedCells.length} / 9</span>
+                            </div>
+                            <button onClick={resetGame} className="text-gray-400 hover:text-red-500 font-bold transition">Restart</button>
+                        </div>
+                    </header>
+
+                    {/* Victory Celebration Banner */}
+                    {completedCells.length === 9 && (
+                        <div className="mb-8 p-6 bg-green-100 border-4 border-green-400 rounded-2xl text-center animate-bounce-custom shadow-lg">
+                            <h2 className="text-4xl font-black text-green-700">🎉 BINGO! Class Mission Accomplished! 🎉</h2>
+                            <p className="text-green-600 font-bold mt-2 text-xl">Great job everyone! You've successfully practiced all grammar rules.</p>
+                        </div>
+                    )}
+
+                    {/* 3x3 Bingo Grid Area */}
+                    <main className="flex-grow flex items-center justify-center">
+                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+                            {BINGO_DATA.map((cell) => {
+                                const isCompleted = completedCells.includes(cell.id);
+                                
+                                return (
+                                    <div 
+                                        key={cell.id}
+                                        onClick={() => setActiveCell(cell.id)}
+                                        className={`
+                                            relative flex flex-col h-64 p-5 rounded-2xl border-4 cursor-pointer transition-all duration-300 transform hover:scale-105 shadow-md
+                                            ${isCompleted 
+                                                ? 'bg-gray-100 border-gray-300' // 已完成：淡灰色
+                                                : cell.id === 5 
+                                                    ? 'bg-indigo-50 border-indigo-400 ring-4 ring-indigo-200' 
+                                                    : 'bg-white border-white hover:border-indigo-300 hover:shadow-xl' // 未完成狀態
+                                            }
+                                        `}
+                                    >
+                                        {/* 勾勾遮罩效果 (當完成時顯示) */}
+                                        {isCompleted && (
+                                            <div className="absolute inset-0 flex items-center justify-center bg-gray-200/40 rounded-xl z-10">
+                                                <span className="text-8xl opacity-50 filter drop-shadow-md">✅</span>
+                                            </div>
+                                        )}
+
+                                        {/* 內容區塊 (完成時調降透明度) */}
+                                        <div className={`flex flex-col h-full ${isCompleted ? 'opacity-40' : ''}`}>
+                                            <div className="flex justify-between items-start mb-3">
+                                                <span className={`text-xs md:text-sm font-black px-3 py-1 rounded-lg tracking-wide shadow-sm ${cell.categoryColor}`}>
+                                                    {cell.category}
+                                                </span>
+                                                <span className="text-xs font-bold text-gray-400 bg-gray-100 px-2 py-1 rounded">
+                                                    {cell.unitFocus.split(' ')[1]}
+                                                </span>
+                                            </div>
+                                            
+                                            <h3 className="text-lg font-extrabold text-gray-800 mb-2 leading-tight">
+                                                {cell.question}
+                                            </h3>
+                                            
+                                            <div className="mt-auto bg-gray-50 p-3 rounded-xl border border-gray-100">
+                                                <p className="text-sm font-bold text-gray-500 mb-1">Look for:</p>
+                                                <p className="text-sm text-indigo-700 font-medium">
+                                                    {cell.sentence}
+                                                </p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </main>
+
+                    {/* Full Screen Modal View for Teaching */}
+                    {activeCell && (
+                        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+                            {/* Backdrop Blur */}
+                            <div className="absolute inset-0 bg-gray-900/40 backdrop-blur-sm" onClick={() => setActiveCell(null)}></div>
+                            
+                            {/* Modal Content Window */}
+                            <div className="relative w-full max-w-5xl max-h-[95vh] modal-glass rounded-3xl overflow-hidden flex flex-col animate-pop border border-white">
+                                
+                                {/* Modal Header */}
+                                <div className={`px-6 py-5 md:px-8 md:py-6 flex justify-between items-center shrink-0 ${activeCellData.categoryColor.replace('text-', 'bg-opacity-20 text-').split(' ')[0]}`}>
+                                    <div>
+                                        <span className="bg-white/80 text-gray-800 text-sm font-bold px-4 py-1.5 rounded-full uppercase tracking-wider shadow-sm inline-block mb-2">
+                                            {activeCellData.unitFocus}
+                                        </span>
+                                        <h2 className="text-3xl md:text-4xl font-black text-gray-900">{activeCellData.category}</h2>
+                                    </div>
+                                    <div className="flex items-center space-x-4">
+                                        <div className="text-6xl opacity-80 hidden md:block">🎯</div>
+                                        <button 
+                                            onClick={() => setActiveCell(null)} 
+                                            className="text-gray-500 hover:text-red-500 text-3xl font-bold bg-white/50 hover:bg-white rounded-full w-12 h-12 flex items-center justify-center transition shadow-sm"
+                                            title="返回"
+                                        >
+                                            ✕
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Modal Body */}
+                                <div className="p-6 md:p-8 flex-grow overflow-y-auto bg-white/90">
+                                    
+                                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                                        <div className="bg-blue-50 p-5 rounded-2xl border-l-8 border-blue-400">
+                                            <h4 className="text-blue-800 font-bold text-lg mb-2 flex items-center"><span className="mr-2">📝</span> Your Mission</h4>
+                                            <p className="text-gray-700 text-lg font-medium">{activeCellData.teachingGuide}</p>
+                                        </div>
+                                        <div className="bg-yellow-50 p-5 rounded-2xl border-l-8 border-yellow-400">
+                                            <h4 className="text-yellow-800 font-bold text-lg mb-2 flex items-center"><span className="mr-2">💡</span> Grammar Rule</h4>
+                                            <p className="text-gray-700 text-lg font-medium">{activeCellData.grammarRule}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="text-center mb-6">
+                                        <h4 className="text-sm font-black text-gray-400 uppercase tracking-widest mb-3">Sentence Structure</h4>
+                                        <div className="text-xl md:text-3xl leading-relaxed font-medium text-gray-800 bg-gray-50 py-6 px-6 md:py-8 md:px-8 rounded-3xl border-2 border-gray-100 shadow-inner">
+                                            {activeCellData.target}
+                                        </div>
+                                    </div>
+
+                                    <div className="text-center bg-indigo-50/50 p-5 rounded-2xl border border-indigo-100">
+                                        <p className="text-sm text-indigo-400 mb-2 font-bold tracking-wide uppercase">Teacher Sunny's Example</p>
+                                        <p className="text-xl md:text-2xl example-text">
+                                            {activeCellData.example}
+                                        </p>
+                                    </div>
+                                </div>
+
+                                {/* Modal Footer with Buttons */}
+                                <div className="bg-gray-50 p-5 md:p-6 border-t border-gray-200 flex flex-col md:flex-row justify-center items-center space-y-4 md:space-y-0 md:space-x-6 shrink-0">
+                                    <button 
+                                        onClick={() => setActiveCell(null)}
+                                        className="w-full md:w-auto px-8 py-3 bg-white border-2 border-gray-200 text-gray-600 font-bold rounded-full text-xl hover:bg-gray-100 hover:text-gray-800 transition shadow-sm"
+                                    >
+                                        ← 返回 (Back)
+                                    </button>
+                                    {/* ★ 新增的標記完成按鈕 ★ */}
+                                    <button 
+                                        onClick={() => handleMarkCompleted(activeCellData.id)}
+                                        className={`w-full md:w-auto px-10 py-3 font-bold rounded-full text-xl transition shadow-lg flex items-center justify-center space-x-3 
+                                            ${completedCells.includes(activeCellData.id) 
+                                                ? 'bg-gray-300 text-gray-500 cursor-not-allowed' 
+                                                : 'bg-green-500 text-white hover:bg-green-600 hover:shadow-xl hover:-translate-y-1 transform'
+                                            }`}
+                                        disabled={completedCells.includes(activeCellData.id)}
+                                    >
+                                        <span className="text-2xl">✅</span>
+                                        <span>{completedCells.includes(activeCellData.id) ? 'Completed!' : 'Mark as Completed'}</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
